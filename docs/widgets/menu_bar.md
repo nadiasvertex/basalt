@@ -22,6 +22,9 @@ Choosing an item closes the menu. Then the bar calls the handler from `set_on_co
 identifier of the item. Tab enters the bar. Left and Right move among the titles. Enter or Space
 opens the focused title.
 
+While a menu is open, a press on another title opens the menu of that title. Moving the pointer
+over another title also opens its menu. A press on the title of the open menu closes the menu.
+
 ### Example
 
 The program `examples/widgets/menu_bar.cpp` makes a bar with two menus and opens the File menu.
