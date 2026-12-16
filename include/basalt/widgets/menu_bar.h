@@ -7,15 +7,22 @@
 
 #include <cstddef>
 #include <functional>
+#include <optional>
 #include <string>
 #include <vector>
 
 namespace basalt {
 
+class overlay_host;
+
 // A row of menu titles along the top of a window. Choosing a title opens its
 // menu in the nearest `overlay_host` below the title. The titles form one
 // focus group: Tab enters the bar, Left and Right move among the titles, and
 // Enter or Space opens the focused one.
+//
+// While a menu is open, a press on another title opens that title's menu, and
+// so does moving the pointer over another title. A press on the open menu's
+// own title closes it.
 //
 // A menu is built each time it opens, by the function given to `add_menu`, so
 // enabled and checked state is always current. Activating an item closes the
@@ -49,6 +56,12 @@ protected:
   auto on_paint(render_context &context) const -> void override;
 
 private:
+  // The index of the visible title at `position`, in the coordinates of `host`.
+  [[nodiscard]] auto title_at(overlay_host const &host, point position) const
+      -> std::optional<std::size_t>;
+  // Switches or closes menus from the pointer while the menu at `open` is open.
+  auto pointer_outside_menu(std::size_t open, pointer_event const &e) -> bool;
+
   struct entry {
     std::string title;
     populate_function populate;

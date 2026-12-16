@@ -31,6 +31,7 @@ add_executable(basalt_tests
   basalt/field_text_test.cpp
   basalt/select_test.cpp
   basalt/combo_box_test.cpp
+  basalt/menu_bar_test.cpp
   basalt/menu_test.cpp
   basalt/tabs_test.cpp
   basalt/text_field_test.cpp

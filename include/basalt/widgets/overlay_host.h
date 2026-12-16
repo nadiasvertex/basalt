@@ -1,5 +1,6 @@
 #pragma once
 
+#include "basalt/event.h"
 #include "basalt/geometry.h"
 #include "basalt/widget.h"
 #include "basalt/widget_id.h"
@@ -23,7 +24,11 @@ namespace basalt {
 // until it is dismissed. Overlays stack: the most recent one is on top.
 //
 // A popup is placed below an anchor rectangle, or above it when it does not
-// fit, and is dismissed by a press outside it or by Escape. A dialog is
+// fit, and is dismissed by a press outside it or by Escape. Its opener can
+// give an `outside_pointer` handler, which receives each press and move
+// outside the popup first, in this host's coordinates. When the handler
+// returns true, the press does not dismiss the popup. A menu bar uses this to
+// switch menus from one title to the next. A dialog is
 // centered over a dimmed window and is dismissed by its owner or by Escape.
 // The `on_close` handler runs once when an overlay goes away, whichever way.
 class overlay_host : public widget {
@@ -39,10 +44,13 @@ public:
   // Null when there is no content.
   [[nodiscard]] auto content() const -> widget *;
 
+  // Receives a press or move outside a popup; true when it handled the event.
+  using outside_pointer_handler = std::function<bool(pointer_event const &)>;
+
   // `anchor` is in this host's coordinates. Returns the id of the overlay,
   // which `dismiss` accepts.
-  auto show_popup(std::unique_ptr<widget> popup, rect anchor, std::function<void()> on_close = {})
-      -> widget_id;
+  auto show_popup(std::unique_ptr<widget> popup, rect anchor, std::function<void()> on_close = {},
+                  outside_pointer_handler outside_pointer = {}) -> widget_id;
   // Like `show_popup`, but non-modal: the pointer passes through to the
   // content, focus stays where it is, and only `dismiss` or `dismiss_all`
   // closes it. For tooltips and hover popovers.
@@ -74,7 +82,8 @@ private:
 
   auto replace_content(std::unique_ptr<widget> content) -> void;
   auto add_layer(std::unique_ptr<widget> shown, bool dialog, bool hover, rect anchor,
-                 std::function<void()> on_close) -> widget_id;
+                 std::function<void()> on_close, outside_pointer_handler outside_pointer = {})
+      -> widget_id;
 
   widget_id content_id_;
   std::vector<widget_id> overlays_;
