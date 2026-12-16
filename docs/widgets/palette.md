@@ -11,10 +11,15 @@ Create a `palette`. Call `set_entries` with a vector of `palette_entry` values. 
 `id`, a `label`, a `detail` (such as a key binding), a `category`, a `state` and a `dimmed` flag.
 A dimmed entry is drawn in muted colors and can still be chosen.
 
+A detail that does not fit beside its label ends in an ellipsis. The palette does not become wider
+for it. The full detail of the selected entry shows below the list.
+
 The palette does not filter. It reports each change of the query. You answer with `set_entries`,
 already ranked. At most `palette::visible_rows` entries show. The list scrolls to keep the
 selection in view.
 
+- `set_heading(title, prompt)` shows a title and a question above the search box. They stay while
+  the user types. The prompt is also the accessible name of the search box.
 - `set_placeholder` sets the hint text of the search box.
 - `set_query` changes the query without calling the handler.
 - `set_empty_message` sets the text for an empty list.
