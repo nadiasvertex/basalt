@@ -67,7 +67,38 @@ auto menu_bar::open_menu(std::size_t index) -> bool {
   widget const &title = child(index);
   rect const anchor = title.bounds_in_root();
   rect const placed = {host->from_root(anchor.origin), anchor.extent};
-  open_popup_ = host->show_popup(std::move(popup), placed, [this] { open_popup_ = {}; });
+  open_popup_ = host->show_popup(
+      std::move(popup), placed, [this] { open_popup_ = {}; },
+      [this, index](pointer_event const &e) { return pointer_outside_menu(index, e); });
+  return true;
+}
+
+auto menu_bar::title_at(overlay_host const &host, point position) const
+    -> std::optional<std::size_t> {
+  for (std::size_t i = 0; i < menus_.size() && i < child_count(); ++i) {
+    widget const &title = child(i);
+    rect const area{host.from_root(title.bounds_in_root().origin), title.bounds().extent};
+    if (title.visible() && area.contains(position)) {
+      return i;
+    }
+  }
+  return std::nullopt;
+}
+
+auto menu_bar::pointer_outside_menu(std::size_t open, pointer_event const &e) -> bool {
+  overlay_host const *const host = overlay_host::find(*this);
+  if (host == nullptr) {
+    return false;
+  }
+  auto const title = title_at(*host, e.position);
+  if (!title) {
+    return false;
+  }
+  if (*title != open) {
+    open_menu(*title);
+  } else if (e.action == pointer_action::down) {
+    close_menu();
+  }
   return true;
 }
 

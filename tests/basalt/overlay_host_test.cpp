@@ -4,6 +4,7 @@
 #include "basalt/widgets/overlay_host.h"
 
 #include <memory>
+#include <vector>
 
 #include "leaf.h"
 #include "ui_fixture.h"
@@ -67,6 +68,34 @@ TEST_CASE("a modal popup still blocks the pointer", "[overlay_host]") {
   f.f.click(f.target->bounds().center());
   REQUIRE(f.presses == 0);
   REQUIRE_FALSE(f.host->is_open(id));
+}
+
+TEST_CASE("an outside pointer handler sees presses and moves outside a popup first",
+          "[overlay_host]") {
+  fixture f;
+  std::vector<pointer_event> offered;
+  bool keep = true;
+  auto const id = f.host->show_popup(std::make_unique<leaf>(basalt::size{40, 20}),
+                                     {{300, 200}, {10, 10}}, {}, [&](pointer_event const &e) {
+                                       offered.push_back(e);
+                                       return keep;
+                                     });
+  f.f.layout();
+  point const outside = f.target->bounds().center();
+
+  f.f.send(move(outside));
+  f.f.click(outside);
+  REQUIRE(offered.size() == 2);
+  REQUIRE(offered[0].action == pointer_action::move);
+  REQUIRE(offered[1].action == pointer_action::down);
+  REQUIRE(offered[1].position == outside);
+  REQUIRE(f.presses == 0);
+  REQUIRE(f.host->is_open(id));
+
+  keep = false;
+  f.f.click(outside);
+  REQUIRE_FALSE(f.host->is_open(id));
+  REQUIRE(f.presses == 0);
 }
 
 TEST_CASE("a hover popup is placed below its anchor", "[overlay_host]") {

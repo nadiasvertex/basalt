@@ -15,7 +15,7 @@ with the widget that holds your window. `content()` returns it.
 
 | Function | Result |
 | -------- | ------ |
-| `show_popup(widget, anchor, on_close)` | Shows a popup below the anchor rectangle, or above it when it does not fit. A press outside the popup, or Escape, closes it. The popup blocks the content below and traps focus. |
+| `show_popup(widget, anchor, on_close, outside_pointer)` | Shows a popup below the anchor rectangle, or above it when it does not fit. A press outside the popup, or Escape, closes it. The popup blocks the content below and traps focus. The optional `outside_pointer` handler gets each press and move outside the popup first, in the coordinates of the host. When it returns `true`, the press does not close the popup. |
 | `show_hover_popup(widget, anchor, on_close)` | Shows a popup that does not block input. Only `dismiss` and `dismiss_all` close it. Tooltips use it. |
 | `show_dialog(widget, on_close)` | Shows the widget in the center over a dimmed window. The owner or Escape closes it. |
 | `make_exclusive(id)` | Dismisses the previous exclusive overlay. Popovers use it. |

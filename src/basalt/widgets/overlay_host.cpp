@@ -15,8 +15,10 @@ namespace basalt {
 class overlay_layer final : public widget {
 public:
   overlay_layer(overlay_host &host, bool dialog, bool hover, rect anchor,
-                std::function<void()> on_close)
-      : host_(&host), dialog_(dialog), anchor_(anchor), on_close_(std::move(on_close)) {
+                std::function<void()> on_close,
+                overlay_host::outside_pointer_handler outside_pointer)
+      : host_(&host), dialog_(dialog), anchor_(anchor), on_close_(std::move(on_close)),
+        outside_pointer_(std::move(outside_pointer)) {
     set_focus_policy(focus_policy::none);
     // A hover popup lets the pointer through to the content beneath it.
     set_hit_testable(!hover);
@@ -35,7 +37,16 @@ public:
 protected:
   auto on_event(event_context &, event const &e) -> bool override {
     if (auto const *p = std::get_if<pointer_event>(&e)) {
-      // Only presses outside the shown widget reach the layer itself.
+      // Only events outside the shown widget reach the layer itself. The layer covers the host,
+      // so its coordinates are the host's. The handler may dismiss this layer, so it runs from a
+      // copy.
+      if (bool const offered =
+              p->action == pointer_action::down || p->action == pointer_action::move;
+          offered && outside_pointer_) {
+        if (auto const handler = outside_pointer_; handler(*p)) {
+          return true;
+        }
+      }
       if (p->action == pointer_action::down && !dialog_) {
         host_->dismiss(id());
       }
@@ -88,6 +99,7 @@ private:
   bool dialog_;
   rect anchor_;
   std::function<void()> on_close_;
+  overlay_host::outside_pointer_handler outside_pointer_;
 };
 
 overlay_host::overlay_host() = default;
@@ -131,8 +143,10 @@ auto overlay_host::on_child_removed(widget &child) -> void {
 }
 
 auto overlay_host::add_layer(std::unique_ptr<widget> shown, bool dialog, bool hover, rect anchor,
-                             std::function<void()> on_close) -> widget_id {
-  auto layer = std::make_unique<overlay_layer>(*this, dialog, hover, anchor, std::move(on_close));
+                             std::function<void()> on_close,
+                             outside_pointer_handler outside_pointer) -> widget_id {
+  auto layer = std::make_unique<overlay_layer>(*this, dialog, hover, anchor, std::move(on_close),
+                                               std::move(outside_pointer));
   layer->add_child(std::move(shown));
   overlay_layer &added = add_child(std::move(layer));
   overlays_.push_back(added.id());
@@ -146,8 +160,10 @@ auto overlay_host::add_layer(std::unique_ptr<widget> shown, bool dialog, bool ho
 }
 
 auto overlay_host::show_popup(std::unique_ptr<widget> popup, rect anchor,
-                              std::function<void()> on_close) -> widget_id {
-  return add_layer(std::move(popup), false, false, anchor, std::move(on_close));
+                              std::function<void()> on_close,
+                              outside_pointer_handler outside_pointer) -> widget_id {
+  return add_layer(std::move(popup), false, false, anchor, std::move(on_close),
+                   std::move(outside_pointer));
 }
 
 auto overlay_host::show_hover_popup(std::unique_ptr<widget> popup, rect anchor,
